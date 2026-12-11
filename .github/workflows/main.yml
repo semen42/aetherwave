@@ -19,11 +19,17 @@ jobs:
       - name: Build
         run: cmake —build build —config Release
 
+      - name: List build output
+        shell: pwsh
+        run: Get-ChildItem -Path build -Recurse -Filter «*.vst3» | Select-Object FullName
+
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item -Recurse -Force build/Aetherweave_artefacts/Release/VST3/Aetherweave.vst3 dist/
+          $vst3 = Get-ChildItem -Path build -Recurse -Filter «Aetherweave.vst3» | Select-Object -First 1
+          if (-not $vst3) { Write-Error «VST3 not found»; exit 1 }
+          Copy-Item -Recurse -Force $vst3.FullName dist/
           Compress-Archive -Path dist/Aetherweave.vst3 -DestinationPath Aetherweave-Windows-VST3.zip
 
       - uses: actions/upload-artifact@v4
@@ -46,7 +52,7 @@ jobs:
       - name: Package
         run: |
           mkdir -p dist
-          cp -R build/Aetherweave_artefacts/Release/VST3/Aetherweave.vst3 dist/
+          find build -name «Aetherweave.vst3» -type d -exec cp -R {} dist/ \;
           cd dist && zip -r ../Aetherweave-macOS-VST3.zip Aetherweave.vst3
 
       - uses: actions/upload-artifact@v4
