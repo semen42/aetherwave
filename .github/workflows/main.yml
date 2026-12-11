@@ -1,0 +1,55 @@
+name: Build VST3
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows VST3
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -G «Visual Studio 17 2022» -A x64
+
+      - name: Build
+        run: cmake —build build —config Release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Recurse -Force «build/Aetherweave_artefacts/Release/VST3/Aetherweave.vst3» dist/
+          Compress-Archive -Path dist/Aetherweave.vst3 -DestinationPath Aetherweave-Windows-VST3.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aetherweave-Windows-VST3
+          path: Aetherweave-Windows-VST3.zip
+
+  macos:
+    name: macOS VST3
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -G Xcode
+
+      - name: Build
+        run: cmake —build build —config Release
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp -R «build/Aetherweave_artefacts/Release/VST3/Aetherweave.vst3» dist/
+          cd dist && zip -r ../Aetherweave-macOS-VST3.zip Aetherweave.vst3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aetherweave-macOS-VST3
+          path: Aetherweave-macOS-VST3.zip
